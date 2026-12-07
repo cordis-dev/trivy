@@ -15,17 +15,18 @@ import (
 
 func TestCalcKey(t *testing.T) {
 	type args struct {
-		key               string
-		artifactVersion   int
-		analyzerVersions  analyzer.Versions
-		hookVersions      map[string]int
-		skipFiles         []string
-		skipDirs          []string
-		patterns          []string
-		policy            []string
-		data              []string
-		secretConfigPath  string
-		detectionPriority types.DetectionPriority
+		key                 string
+		artifactVersion     int
+		analyzerVersions    analyzer.Versions
+		hookVersions        map[string]int
+		skipFiles           []string
+		skipDirs            []string
+		patterns            []string
+		policy              []string
+		data                []string
+		secretConfigPath    string
+		detectionPriority   types.DetectionPriority
+		skipDependencyGraph bool
 	}
 	tests := []struct {
 		name    string
@@ -205,6 +206,20 @@ func TestCalcKey(t *testing.T) {
 			want: "sha256:2f1c898271e84f4382cd48ae7533069cc3dc656c2d688ac108f5db1a0d9fd393",
 		},
 		{
+			name: "skip dependency graph",
+			args: args{
+				key: "sha256:5c534be56eca62e756ef2ef51523feda0f19cd7c15bb0c015e3d6e3ae090bf6e",
+				analyzerVersions: analyzer.Versions{
+					Analyzers: map[string]int{
+						"alpine": 1,
+						"debian": 1,
+					},
+				},
+				skipDependencyGraph: true,
+			},
+			want: "sha256:9311476930abb9acb30327bb26ef4a67b2d1c17400f00c34962611c955f825b8",
+		},
+		{
 
 			name: "secret config",
 			args: args{
@@ -258,8 +273,9 @@ func TestCalcKey(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			artifactOpt := artifact.Option{
-				FilePatterns:      tt.args.patterns,
-				DetectionPriority: tt.args.detectionPriority,
+				FilePatterns:        tt.args.patterns,
+				DetectionPriority:   tt.args.detectionPriority,
+				SkipDependencyGraph: tt.args.skipDependencyGraph,
 
 				MisconfScannerOption: misconf.ScannerOption{
 					PolicyPaths: tt.args.policy,

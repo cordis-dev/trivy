@@ -17,6 +17,7 @@ func Test_pubSpecLockAnalyzer_Analyze(t *testing.T) {
 		name        string
 		dir         string
 		pubCacheEnv string
+		opts        analyzer.AnalyzerOptions
 		want        *analyzer.AnalysisResult
 		wantErr     assert.ErrorAssertionFunc
 	}{
@@ -113,6 +114,49 @@ func Test_pubSpecLockAnalyzer_Analyze(t *testing.T) {
 			wantErr: assert.NoError,
 		},
 		{
+			name:        "skip dependency graph",
+			dir:         "testdata/happy",
+			pubCacheEnv: "testdata/happy/cache",
+			opts:        analyzer.AnalyzerOptions{SkipDependencyGraph: true},
+			want: &analyzer.AnalysisResult{
+				Applications: []types.Application{
+					{
+						Type:     types.Pub,
+						FilePath: "pubspec.lock",
+						Packages: types.Packages{
+							{
+								ID:           "crypto@3.0.3",
+								Name:         "crypto",
+								Version:      "3.0.3",
+								Relationship: types.RelationshipDirect,
+							},
+							{
+								ID:           "meta@1.11.0",
+								Name:         "meta",
+								Version:      "1.11.0",
+								Relationship: types.RelationshipDirect,
+							},
+							{
+								ID:           "collection@1.17.0",
+								Name:         "collection",
+								Version:      "1.17.0",
+								Indirect:     true,
+								Relationship: types.RelationshipIndirect,
+							},
+							{
+								ID:           "typed_data@1.3.2",
+								Name:         "typed_data",
+								Version:      "1.3.2",
+								Indirect:     true,
+								Relationship: types.RelationshipIndirect,
+							},
+						},
+					},
+				},
+			},
+			wantErr: assert.NoError,
+		},
+		{
 			name:    "empty file",
 			dir:     "testdata/empty",
 			want:    &analyzer.AnalysisResult{},
@@ -129,7 +173,7 @@ func Test_pubSpecLockAnalyzer_Analyze(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Setenv("PUB_CACHE", tt.pubCacheEnv)
-			a, err := newPubSpecLockAnalyzer(analyzer.AnalyzerOptions{})
+			a, err := newPubSpecLockAnalyzer(tt.opts)
 			require.NoError(t, err)
 
 			got, err := a.PostAnalyze(t.Context(), analyzer.PostAnalysisInput{

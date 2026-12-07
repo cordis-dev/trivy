@@ -49,6 +49,7 @@ type AnalyzerOptions struct {
 	FilePatterns         []string
 	DisabledAnalyzers    []Type
 	DetectionPriority    ftypes.DetectionPriority
+	SkipDependencyGraph  bool
 	MisconfScannerOption misconf.ScannerOption
 	SecretScannerOption  SecretScannerOption
 	LicenseScannerOption LicenseScannerOption

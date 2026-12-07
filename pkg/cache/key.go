@@ -25,14 +25,15 @@ func CalcKey(id string, artifactVersion int, analyzerVersions analyzer.Versions,
 
 	// Write ID, analyzer/handler versions, skipped files/dirs and file patterns
 	keyBase := struct {
-		ID                string
-		ArtifactVersion   int `json:",omitzero"`
-		AnalyzerVersions  analyzer.Versions
-		HookVersions      map[string]int
-		SkipFiles         []string
-		SkipDirs          []string
-		FilePatterns      []string                `json:",omitempty"`
-		DetectionPriority types.DetectionPriority `json:",omitempty"`
+		ID                  string
+		ArtifactVersion     int `json:",omitzero"`
+		AnalyzerVersions    analyzer.Versions
+		HookVersions        map[string]int
+		SkipFiles           []string
+		SkipDirs            []string
+		FilePatterns        []string                `json:",omitempty"`
+		DetectionPriority   types.DetectionPriority `json:",omitempty"`
+		SkipDependencyGraph bool                    `json:",omitzero"`
 	}{
 		id,
 		artifactVersion,
@@ -42,6 +43,7 @@ func CalcKey(id string, artifactVersion int, analyzerVersions analyzer.Versions,
 		artifactOpt.WalkerOption.SkipDirs,
 		artifactOpt.FilePatterns,
 		artifactOpt.DetectionPriority,
+		artifactOpt.SkipDependencyGraph,
 	}
 
 	if err := json.NewEncoder(h).Encode(keyBase); err != nil {

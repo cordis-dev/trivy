@@ -33,6 +33,10 @@ type Option struct {
 	FileChecksum      bool // For SPDX
 	DetectionPriority types.DetectionPriority
 
+	// SkipDependencyGraph lets analyzers skip work that only fills Package.DependsOn
+	// (the dependency graph). It does not affect Package.Relationship.
+	SkipDependencyGraph bool
+
 	// MavenMirrors maps a Maven repository URL to an ordered list of fallback mirror URLs.
 	MavenMirrors map[string][]string
 
@@ -62,6 +66,7 @@ func (o *Option) AnalyzerOptions() analyzer.AnalyzerOptions {
 		Parallel:             o.Parallel,
 		DisabledAnalyzers:    o.DisabledAnalyzers,
 		DetectionPriority:    o.DetectionPriority,
+		SkipDependencyGraph:  o.SkipDependencyGraph,
 		MisconfScannerOption: o.MisconfScannerOption,
 		SecretScannerOption:  o.SecretScannerOption,
 		LicenseScannerOption: o.LicenseScannerOption,

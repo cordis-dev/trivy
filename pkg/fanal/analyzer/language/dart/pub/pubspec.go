@@ -33,14 +33,16 @@ const (
 
 // pubSpecLockAnalyzer analyzes `pubspec.lock`
 type pubSpecLockAnalyzer struct {
-	logger *log.Logger
-	parser language.Parser
+	logger              *log.Logger
+	parser              language.Parser
+	skipDependencyGraph bool
 }
 
 func newPubSpecLockAnalyzer(opts analyzer.AnalyzerOptions) (analyzer.PostAnalyzer, error) {
 	return pubSpecLockAnalyzer{
-		logger: log.WithPrefix("pub"),
-		parser: pub.NewParser(opts.DetectionPriority == types.PriorityComprehensive),
+		logger:              log.WithPrefix("pub"),
+		parser:              pub.NewParser(opts.DetectionPriority == types.PriorityComprehensive),
+		skipDependencyGraph: opts.SkipDependencyGraph,
 	}, nil
 }
 
@@ -100,6 +102,9 @@ func (a pubSpecLockAnalyzer) PostAnalyze(ctx context.Context, input analyzer.Pos
 }
 
 func (a pubSpecLockAnalyzer) findDependsOn() (map[string][]string, error) {
+	if a.skipDependencyGraph {
+		return nil, nil
+	}
 	dir := cacheDir()
 	if !fsutils.DirExists(dir) {
 		a.logger.Debug("Cache dir not found. Need 'dart pub get' to fill dependency relationships",

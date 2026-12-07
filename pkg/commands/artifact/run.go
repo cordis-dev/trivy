@@ -487,6 +487,16 @@ func checkOptions(ctx context.Context, opts flag.Options, targetKind TargetKind)
 	}
 }
 
+// skipDependencyGraph reports whether nothing will read Package.DependsOn: the JSON writer
+// drops packages without --list-all-pkgs, VEX walks the graph, and hooks or modules may read it.
+// It is false when the pub analyzer, the only one that honours it, is disabled,
+// so that the cache key is not split for scans it cannot affect.
+func skipDependencyGraph(opts flag.Options, disabled []analyzer.Type) bool {
+	return opts.Format == types.FormatJSON && !opts.ListAllPkgs &&
+		len(opts.VEXSources) == 0 && len(extension.Hooks()) == 0 &&
+		!slices.Contains(disabled, analyzer.TypePubSpecLock)
+}
+
 func disabledAnalyzers(opts flag.Options) []analyzer.Type {
 	// Specified analyzers to be disabled depending on scanning modes
 	// e.g. The 'image' subcommand should disable the lock file scanning.
@@ -636,13 +646,15 @@ func (r *runner) initScannerConfig(ctx context.Context, opts flag.Options) (Scan
 	disabledHandlers := lo.Ternary(opts.DetectionPriority == ftypes.PriorityComprehensive,
 		[]ftypes.HandlerType{ftypes.SystemFileFilteringPostHandler}, nil)
 
+	analyzersToDisable := disabledAnalyzers(opts)
+
 	return ScannerConfig{
 		Target:             target,
 		CacheOptions:       opts.CacheOpts(),
 		RemoteCacheOptions: opts.RemoteCacheOpts(),
 		ServerOption:       opts.ClientScannerOpts(),
 		ArtifactOption: artifact.Option{
-			DisabledAnalyzers: disabledAnalyzers(opts),
+			DisabledAnalyzers: analyzersToDisable,
 			DisabledHandlers:  disabledHandlers,
 			FilePatterns:      opts.FilePatterns,
 			Parallel:          opts.Parallel,
@@ -659,6 +671,8 @@ func (r *runner) initScannerConfig(ctx context.Context, opts flag.Options) (Scan
 			FileChecksum:      fileChecksum,
 			DetectionPriority: opts.DetectionPriority,
 			MavenMirrors:      opts.MavenMirrors,
+
+			SkipDependencyGraph: skipDependencyGraph(opts, analyzersToDisable),
 
 			// For image scanning
 			ImageOption: ftypes.ImageOptions{
