@@ -51,6 +51,11 @@ func CalcKey(id string, artifactVersion int, analyzerVersions analyzer.Versions,
 	// Write check, data contents and secret config file
 	paths := append(artifactOpt.MisconfScannerOption.PolicyPaths, artifactOpt.MisconfScannerOption.DataPaths...)
 
+	// A scan limited by a paths file must not share a cache entry with a full scan or with another list.
+	if artifactOpt.WalkerOption.PathsFile != "" {
+		paths = append(paths, artifactOpt.WalkerOption.PathsFile)
+	}
+
 	// Check if the secret config exists.
 	if _, err := os.Stat(artifactOpt.SecretScannerOption.ConfigPath); err == nil {
 		paths = append(paths, artifactOpt.SecretScannerOption.ConfigPath)

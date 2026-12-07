@@ -4,6 +4,7 @@ import (
 	"errors"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 
@@ -11,6 +12,7 @@ import (
 
 	"github.com/aquasecurity/trivy/pkg/fanal/utils"
 	"github.com/aquasecurity/trivy/pkg/log"
+	"github.com/aquasecurity/trivy/pkg/utils/fsutils"
 	xio "github.com/aquasecurity/trivy/pkg/x/io"
 )
 
@@ -26,6 +28,11 @@ func (w *FS) Walk(root string, opt Option, fn WalkFunc) error {
 	opt.SkipFiles = w.BuildSkipPaths(root, opt.SkipFiles)
 	opt.SkipDirs = w.BuildSkipPaths(root, opt.SkipDirs)
 	opt.SkipDirs = append(opt.SkipDirs, defaultSkipDirs...)
+
+	// A single-file target has no directory to resolve the listed paths against, so it is walked as usual.
+	if opt.PathsFile != "" && fsutils.DirExists(root) {
+		return w.walkPathsFile(root, opt, fn)
+	}
 
 	walkDirFunc := w.WalkDirFunc(root, fn, opt)
 	walkDirFunc = w.onError(walkDirFunc)
@@ -75,6 +82,67 @@ func (w *FS) WalkDirFunc(root string, fn WalkFunc, opt Option) fs.WalkDirFunc {
 
 		return nil
 	}
+}
+
+// walkPathsFile calls fn only for the NUL-separated paths listed in opt.PathsFile, relative to root, without reading any directory.
+func (w *FS) walkPathsFile(root string, opt Option, fn WalkFunc) error {
+	data, err := os.ReadFile(opt.PathsFile)
+	if err != nil {
+		return xerrors.Errorf("read paths file: %w", err)
+	}
+
+	rootDir, err := os.OpenRoot(root)
+	if err != nil {
+		return xerrors.Errorf("open root: %w", err)
+	}
+	defer rootDir.Close()
+
+	walkDirFunc := w.WalkDirFunc(root, fn, opt)
+	seen := make(map[string]struct{})
+	for listed := range strings.SplitSeq(string(data), "\x00") {
+		if listed == "" {
+			continue
+		}
+		if !filepath.IsLocal(listed) {
+			log.Warn("Skipping a listed path outside the root", log.String("path", listed))
+			continue
+		}
+
+		relPath := path.Clean(filepath.ToSlash(listed))
+		if _, ok := seen[relPath]; ok || inSkippedDir(relPath, opt.SkipDirs) {
+			continue
+		}
+		seen[relPath] = struct{}{}
+
+		// Lstat through the root refuses links that lead outside it, like the directory walk which never follows them.
+		info, err := rootDir.Lstat(relPath)
+		switch {
+		case errors.Is(err, fs.ErrNotExist) || os.IsPermission(err):
+			continue
+		case err != nil:
+			log.Warn("Skipping a listed path", log.String("path", listed), log.Err(err))
+			continue
+		case !info.Mode().IsRegular(): // WalkDirFunc would answer a directory with SkipDir
+			continue
+		}
+
+		// WalkDirFunc applies the same file filters as the directory walk.
+		if err = walkDirFunc(filepath.Join(root, relPath), fs.FileInfoToDirEntry(info), nil); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+// inSkippedDir reports whether a parent directory of relPath matches skipDirs, as the directory walk would have skipped it.
+func inSkippedDir(relPath string, skipDirs []string) bool {
+	for dir := path.Dir(relPath); dir != "."; dir = path.Dir(dir) {
+		if utils.SkipPath(dir, skipDirs) {
+			return true
+		}
+	}
+	return false
 }
 
 func (w *FS) onError(wrapped fs.WalkDirFunc) fs.WalkDirFunc {

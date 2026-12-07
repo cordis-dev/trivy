@@ -623,6 +623,9 @@ scan:
   # Same as '--parallel'
   parallel: 5
 
+  # Same as '--paths-file'
+  paths-file: ""
+
   # Same as '--rekor-url'
   rekor-url: "https://rekor.sigstore.dev"
 

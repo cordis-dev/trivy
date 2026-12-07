@@ -93,6 +93,7 @@ trivy repository [flags] (REPO_PATH | REPO_URL)
       --parallel int                                 number of goroutines enabled for parallel scanning, set 0 to auto-detect parallelism (default 5)
       --password strings                             password. Comma-separated passwords allowed. TRIVY_PASSWORD should be used for security reasons.
       --password-stdin[=true|false]                  password from stdin. Comma-separated passwords are not supported.
+      --paths-file string                            scan only the files listed in this file, as NUL-separated paths relative to the target directory
       --pkg-relationships strings                    list of package relationships
                                                      Allowed values:
                                                        - unknown

@@ -74,6 +74,7 @@ type ScannerOption struct {
 	TerraformTFVars         []string
 	CloudFormationParamVars []string
 	TfExcludeDownloaded     bool
+	Offline                 bool
 	RawConfigScanners       []types.ConfigType
 	K8sVersion              string
 
@@ -348,6 +349,7 @@ func addTFOpts(opts []options.ScannerOption, scannerOption ScannerOption) ([]opt
 	opts = append(opts,
 		terraform.ScannerWithAllDirectories(true),
 		terraform.ScannerWithSkipDownloaded(scannerOption.TfExcludeDownloaded),
+		terraform.ScannerWithDownloadsAllowed(!scannerOption.Offline),
 		terraform.ScannerWithSkipFiles(scannerOption.SkipFiles),
 		terraform.ScannerWithSkipDirs(scannerOption.SkipDirs),
 	)

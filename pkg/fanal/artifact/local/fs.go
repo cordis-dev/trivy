@@ -214,7 +214,8 @@ func (a Artifact) Inspect(ctx context.Context) (artifact.Reference, error) {
 	// Use static paths instead of traversing the filesystem when all analyzers implement StaticPathAnalyzer
 	// so that we can analyze files faster
 	var walkErr error
-	if paths, canUseStaticPaths := a.analyzer.StaticPaths(a.artifactOption.DisabledAnalyzers); canUseStaticPaths {
+	// A paths file lists paths relative to the root path, so it cannot be combined with static paths.
+	if paths, canUseStaticPaths := a.analyzer.StaticPaths(a.artifactOption.DisabledAnalyzers); canUseStaticPaths && a.artifactOption.WalkerOption.PathsFile == "" {
 		// Analyze files in static paths
 		a.logger.Debug("Analyzing files in static paths")
 		if err = a.analyzeWithStaticPaths(egCtx, eg, limit, result, composite, opts, paths); err != nil {

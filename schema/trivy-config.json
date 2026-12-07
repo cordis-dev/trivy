@@ -746,6 +746,10 @@
           },
           "description": "specify the files or glob patterns to skip"
         },
+        "paths-file": {
+          "type": "string",
+          "description": "scan only the files listed in this file, as NUL-separated paths relative to the target directory"
+        },
         "offline": {
           "type": "boolean",
           "description": "do not issue API requests to identify dependencies"

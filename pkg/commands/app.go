@@ -267,6 +267,7 @@ func NewImageCommand(globalFlags *flag.GlobalFlagGroup) *cobra.Command {
 	misconfFlagGroup.TerraformTFVars = nil         // disable '--tf-vars'
 
 	scanFlagGroup := flag.NewScanFlagGroup()
+	scanFlagGroup.PathsFile = nil // disable '--paths-file' since only filesystem targets read it
 	scanners := flag.ScannersFlag.Clone()
 	// crypto is available for container images only and is off by default
 	scanners.Values = append(scanners.Values, string(types.CryptoScanner))
@@ -603,6 +604,9 @@ func NewClientCommand(globalFlags *flag.GlobalFlagGroup) *cobra.Command {
 	}
 	remoteFlags.ServerAddr = &remoteAddr // disable '--server' and enable '--remote' instead.
 
+	scanFlagGroup := flag.NewScanFlagGroup()
+	scanFlagGroup.PathsFile = nil // disable '--paths-file' since only filesystem targets read it
+
 	clientFlags := flag.Flags{
 		globalFlags,
 		flag.NewCacheFlagGroup(),
@@ -612,7 +616,7 @@ func NewClientCommand(globalFlags *flag.GlobalFlagGroup) *cobra.Command {
 		flag.NewRegoFlagGroup(),
 		remoteFlags,
 		flag.NewReportFlagGroup(),
-		flag.NewScanFlagGroup(),
+		scanFlagGroup,
 		flag.NewVulnerabilityFlagGroup(),
 	}
 
@@ -1005,6 +1009,7 @@ func NewModuleCommand(globalFlags *flag.GlobalFlagGroup) *cobra.Command {
 
 func NewKubernetesCommand(globalFlags *flag.GlobalFlagGroup) *cobra.Command {
 	scanFlags := flag.NewScanFlagGroup()
+	scanFlags.PathsFile = nil // disable '--paths-file' since only filesystem targets read it
 	scanners := flag.ScannersFlag.Clone()
 	// overwrite the default scanners
 	scanners.Values = xstrings.ToStringSlice(types.Scanners{
@@ -1116,6 +1121,9 @@ func NewVMCommand(globalFlags *flag.GlobalFlagGroup) *cobra.Command {
 	misconfFlagGroup.CloudformationParamVars = nil // disable '--cf-params'
 	misconfFlagGroup.TerraformTFVars = nil         // disable '--tf-vars'
 
+	scanFlagGroup := flag.NewScanFlagGroup()
+	scanFlagGroup.PathsFile = nil // disable '--paths-file' since only filesystem targets read it
+
 	vmFlags := &flag.Flags{
 		globalFlags,
 		flag.NewCacheFlagGroup(),
@@ -1125,7 +1133,7 @@ func NewVMCommand(globalFlags *flag.GlobalFlagGroup) *cobra.Command {
 		packageFlagGroup,
 		flag.NewClientFlags(), // for client/server mode
 		reportFlagGroup,
-		flag.NewScanFlagGroup(),
+		scanFlagGroup,
 		flag.NewSecretFlagGroup(),
 		flag.NewVulnerabilityFlagGroup(),
 		&flag.AWSFlagGroup{
@@ -1196,6 +1204,7 @@ func NewSBOMCommand(globalFlags *flag.GlobalFlagGroup) *cobra.Command {
 	scanFlagGroup.Parallel = nil      // disable '--parallel'
 	scanFlagGroup.SkipFiles = nil     // disable `--skip-files` since `sbom` command only supports scanning one file.
 	scanFlagGroup.SkipDirs = nil      // disable `--skip-dirs` since `sbom` command only supports scanning one file.
+	scanFlagGroup.PathsFile = nil     // disable `--paths-file` since `sbom` command only supports scanning one file.
 
 	licenseFlagGroup := flag.NewLicenseFlagGroup()
 	// License full-scan and confidence-level are for file content only

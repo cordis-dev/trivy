@@ -691,6 +691,7 @@ func (r *runner) initScannerConfig(ctx context.Context, opts flag.Options) (Scan
 			WalkerOption: walker.Option{
 				SkipFiles: opts.SkipFiles,
 				SkipDirs:  opts.SkipDirs,
+				PathsFile: opts.PathsFile,
 			},
 		},
 	}, scanOptions, nil
@@ -769,6 +770,7 @@ func initMisconfScannerOption(ctx context.Context, opts flag.Options) (misconf.S
 		IncludeDeprecatedChecks:  opts.IncludeDeprecatedChecks,
 		RegoErrorLimit:           opts.RegoOptions.ErrorLimit,
 		TfExcludeDownloaded:      opts.TfExcludeDownloaded,
+		Offline:                  opts.OfflineScan,
 		RawConfigScanners:        opts.RawConfigScanners,
 		FilePatterns:             opts.FilePatterns,
 		ConfigFileSchemas:        configSchemas,

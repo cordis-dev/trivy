@@ -18,6 +18,7 @@ var defaultSkipDirs = []string{
 type Option struct {
 	SkipFiles []string
 	SkipDirs  []string
+	PathsFile string
 }
 
 type WalkFunc func(filePath string, info os.FileInfo, opener analyzer.Opener) error

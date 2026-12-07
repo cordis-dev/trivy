@@ -28,6 +28,11 @@ var (
 		Default:    []string{},
 		Usage:      "specify the files or glob patterns to skip",
 	}
+	PathsFileFlag = Flag[string]{
+		Name:       "paths-file",
+		ConfigName: "scan.paths-file",
+		Usage:      "scan only the files listed in this file, as NUL-separated paths relative to the target directory",
+	}
 	OfflineScanFlag = Flag[bool]{
 		Name:          "offline-scan",
 		ConfigName:    "scan.offline",
@@ -157,6 +162,7 @@ type MavenMirror struct {
 type ScanFlagGroup struct {
 	SkipDirs          *Flag[[]string]
 	SkipFiles         *Flag[[]string]
+	PathsFile         *Flag[string]
 	OfflineScan       *Flag[bool]
 	Scanners          *Flag[[]string]
 	FilePatterns      *Flag[[]string]
@@ -175,6 +181,7 @@ type ScanOptions struct {
 	Target            string
 	SkipDirs          []string
 	SkipFiles         []string
+	PathsFile         string
 	OfflineScan       bool
 	Scanners          types.Scanners
 	FilePatterns      []string
@@ -195,6 +202,7 @@ func NewScanFlagGroup() *ScanFlagGroup {
 	return &ScanFlagGroup{
 		SkipDirs:          SkipDirsFlag.Clone(),
 		SkipFiles:         SkipFilesFlag.Clone(),
+		PathsFile:         PathsFileFlag.Clone(),
 		OfflineScan:       OfflineScanFlag.Clone(),
 		Scanners:          ScannersFlag.Clone(),
 		FilePatterns:      FilePatternsFlag.Clone(),
@@ -218,6 +226,7 @@ func (f *ScanFlagGroup) Flags() []Flagger {
 	return []Flagger{
 		f.SkipDirs,
 		f.SkipFiles,
+		f.PathsFile,
 		f.OfflineScan,
 		f.Scanners,
 		f.FilePatterns,
@@ -266,6 +275,7 @@ func (f *ScanFlagGroup) ToOptions(opts *Options) error {
 		Target:            target,
 		SkipDirs:          f.SkipDirs.Value(),
 		SkipFiles:         f.SkipFiles.Value(),
+		PathsFile:         f.PathsFile.Value(),
 		OfflineScan:       f.OfflineScan.Value(),
 		Scanners:          xstrings.ToTSlice[types.Scanner](f.Scanners.Value()),
 		FilePatterns:      f.FilePatterns.Value(),
